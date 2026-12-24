@@ -30,6 +30,16 @@ const treadRecordSchema = new mongoose.Schema(
       min: [0, 'Tread depth cannot be negative.'],
       max: [25, 'Tread depth exceeds realistic maximum (25 mm).'],
     },
+    innerDepthMm: { type: Number, min: 0, max: 25 },
+    centerDepthMm: { type: Number, min: 0, max: 25 },
+    outerDepthMm: { type: Number, min: 0, max: 25 },
+    unevenWearDetected: { type: Boolean, default: false },
+    wearType: {
+      type: String,
+      enum: ['even', 'center_wear', 'edge_wear', 'one_sided', 'unknown'],
+      default: 'even',
+    },
+    regionalMinMm: { type: Number, min: 1.0, max: 4.0, default: 1.6 },
     imageUrl: {
       type: String,
       trim: true,

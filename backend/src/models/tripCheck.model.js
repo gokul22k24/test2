@@ -19,6 +19,20 @@ const tripCheckSchema = new mongoose.Schema(
       enum: ['safe', 'caution', 'unsafe'],
       required: true,
     },
+    checklist: [
+      {
+        _id: false,
+        key: { type: String, required: true },
+        label: { type: String, required: true },
+        completed: { type: Boolean, default: false },
+      },
+    ],
+    notes: { type: String, trim: true, maxlength: 500, default: '' },
+    disclaimer: {
+      type: String,
+      default:
+        'Automated trip readiness cannot guarantee safety from user-entered data or AI photos alone. Always physically inspect tyres before long journeys.',
+    },
     warnings: [
       {
         _id: false,

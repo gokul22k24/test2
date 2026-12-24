@@ -17,6 +17,8 @@ abstract final class ApiConstants {
   static const String resendVerification =
       '$apiVersion/auth/resend-verification';
   static const String currentUser = '$apiVersion/users/me';
+  static const String changePassword = '$apiVersion/users/me/change-password';
+  static const String userAvatar = '$apiVersion/users/me/avatar';
   static const String userDevices = '$apiVersion/users/me/devices';
 
   // Vehicles
@@ -32,8 +34,24 @@ abstract final class ApiConstants {
       '$vehicles/$vehicleId/trip-checks';
   static String vehicleBulkPressureLogs(String vehicleId) =>
       '$vehicles/$vehicleId/pressure-logs/bulk';
+  static String vehiclePressureLogs(String vehicleId) =>
+      '$vehicles/$vehicleId/pressure-logs';
+  static String vehiclePressureAnalytics(String vehicleId) =>
+      '$vehicles/$vehicleId/pressure-analytics';
+  static String vehiclePressureReport(String vehicleId) =>
+      '$vehicles/$vehicleId/pressure-report';
+  static String vehicleAiAnalyses(String vehicleId) =>
+      '$vehicles/$vehicleId/ai-analyses';
   static String vehicleAnalytics(String vehicleId) =>
       '$vehicles/$vehicleId/analytics';
+  static String vehicleRotation(String vehicleId) =>
+      '$vehicles/$vehicleId/rotation';
+  static String vehicleRotationConfig(String vehicleId) =>
+      '$vehicles/$vehicleId/rotation/config';
+  static String vehicleAlignment(String vehicleId) =>
+      '$vehicles/$vehicleId/alignment';
+  static String vehicleReplacementPredictions(String vehicleId) =>
+      '$vehicles/$vehicleId/replacement-predictions';
 
   // Tyres & Telemetry
   static const String tyres = '$apiVersion/tyres';
@@ -41,20 +59,33 @@ abstract final class ApiConstants {
   static String tyreRetire(String tyreId) => '$tyres/$tyreId/retire';
   static String tyrePressureLogs(String tyreId) =>
       '$tyres/$tyreId/pressure-logs';
+  static String tyreTreadRecords(String tyreId) =>
+      '$tyres/$tyreId/tread-records';
   static String tyreInspections(String tyreId) => '$tyres/$tyreId/inspections';
+  static String tyreAiAnalyses(String tyreId) => '$tyres/$tyreId/ai-analyses';
 
   // Inspections & Cloudinary Upload
   static const String inspectionUploadSignature =
       '$apiVersion/inspections/upload-signature';
+  static const String inspectionUpload = '$apiVersion/inspections/upload';
   static const String inspectionAnalyze = '$apiVersion/inspections/analyze';
   static String inspectionById(String inspectionId) =>
       '$apiVersion/inspections/$inspectionId';
   static String inspectionOverride(String inspectionId) =>
       '$apiVersion/inspections/$inspectionId/override';
 
-  // Maintenance, Alerts & Reminders
+  // Maintenance, Notifications, Alerts & Reminders
   static const String maintenance = '$apiVersion/maintenance';
   static String maintenanceById(String logId) => '$maintenance/$logId';
+  static String maintenanceReceipt(String logId) =>
+      '$maintenance/$logId/receipt';
+  static const String notifications = '$apiVersion/notifications';
+  static const String notificationsUnreadCount =
+      '$apiVersion/notifications/unread-count';
+  static const String notificationsReadAll =
+      '$apiVersion/notifications/read-all';
+  static String notificationRead(String id) => '$notifications/$id/read';
+  static String notificationById(String id) => '$notifications/$id';
   static const String pressureLogs = '$apiVersion/pressure-logs';
   static String pressureLogById(String logId) => '$pressureLogs/$logId';
   static const String alerts = '$apiVersion/alerts';

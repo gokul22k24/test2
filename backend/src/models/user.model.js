@@ -16,8 +16,9 @@ const deviceSchema = new mongoose.Schema(
 
 const preferencesSchema = new mongoose.Schema(
   {
-    pressureUnit: { type: String, enum: ['PSI', 'bar'], default: 'PSI' },
+    pressureUnit: { type: String, enum: ['PSI', 'bar', 'kPa'], default: 'PSI' },
     distanceUnit: { type: String, enum: ['km', 'mi'], default: 'km' },
+    regionalMinTreadMm: { type: Number, default: 1.6, min: 1.0, max: 4.0 },
     pushEnabled: { type: Boolean, default: true },
     quietHoursStart: { type: String, default: '22:00' },
     quietHoursEnd: { type: String, default: '07:00' },

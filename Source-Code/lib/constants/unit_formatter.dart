@@ -3,12 +3,30 @@ import 'package:intl/intl.dart';
 /// Formats automotive telemetry units based on user preferences (PSI/bar, km/mi).
 abstract final class UnitFormatter {
   static const double _psiToBar = 0.0689476;
+  static const double _psiToKpa = 6.894757;
   static const double _kmToMi = 0.621371;
 
+  static double toPsi(double value, {String unit = 'PSI'}) {
+    final lower = unit.toLowerCase();
+    if (lower == 'bar') return value / _psiToBar;
+    if (lower == 'kpa') return value / _psiToKpa;
+    return value;
+  }
+
+  static double fromPsi(double psi, {String unit = 'PSI'}) {
+    final lower = unit.toLowerCase();
+    if (lower == 'bar') return psi * _psiToBar;
+    if (lower == 'kpa') return psi * _psiToKpa;
+    return psi;
+  }
+
   static String pressure(double psi, {String unit = 'PSI', int decimals = 1}) {
-    if (unit.toLowerCase() == 'bar') {
-      final bar = psi * _psiToBar;
-      return '${bar.toStringAsFixed(2)} bar';
+    final lower = unit.toLowerCase();
+    if (lower == 'bar') {
+      return '${(psi * _psiToBar).toStringAsFixed(2)} bar';
+    }
+    if (lower == 'kpa') {
+      return '${(psi * _psiToKpa).round()} kPa';
     }
     final formatted =
         decimals == 0 ? psi.toStringAsFixed(0) : psi.toStringAsFixed(decimals);
@@ -16,8 +34,12 @@ abstract final class UnitFormatter {
   }
 
   static String pressureValueOnly(double psi, {String unit = 'PSI'}) {
-    if (unit.toLowerCase() == 'bar') {
+    final lower = unit.toLowerCase();
+    if (lower == 'bar') {
       return (psi * _psiToBar).toStringAsFixed(2);
+    }
+    if (lower == 'kpa') {
+      return (psi * _psiToKpa).round().toString();
     }
     return psi.toStringAsFixed(1);
   }

@@ -22,6 +22,16 @@ abstract final class AppRoutes {
   static const String vehicleForm = '/vehicles/form';
   static const String tyreForm = '/tyres/form';
   static const String tyreDetail = '/tyres/:tyreId';
+  static const String pressureMonitor = '/pressure';
+  static const String pressureHistory = '/pressure/history';
+  static const String treadMonitor = '/tread';
+  static const String aiInspection = '/ai-inspection';
+  static const String aiResult = '/ai-inspection/result';
+  static const String rotation = '/rotation';
+  static const String alignment = '/alignment';
+  static const String replacement = '/replacement';
+  static const String analytics = '/analytics';
+  static const String tripCheck = '/trip-check';
 
   static const Set<String> publicRoutes = {
     splash,

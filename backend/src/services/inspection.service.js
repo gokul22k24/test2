@@ -1,9 +1,11 @@
 import { env } from '../config/env.js';
+import { AiAnalysis } from '../models/aiAnalysis.model.js';
+import { Notification } from '../models/notification.model.js';
 import { TreadInspection } from '../models/treadInspection.model.js';
 import { Tyre } from '../models/tyre.model.js';
 import { ApiError } from '../utils/apiError.js';
 import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
-import { resolveAlertsByDedupKey, upsertAlert } from './alert.service.js';
+import { upsertAlert } from './alert.service.js';
 import {
   buildUserTyreFolder,
   createUploadSignature,
@@ -11,48 +13,10 @@ import {
   uploadImageBuffer,
 } from './cloudinary.service.js';
 
-function computeRemainingMetrics(tyre, treadMm) {
-  const usable = Math.max(0.1, (tyre.initialTreadMm ?? 8.0) - 1.6);
-  const remainingMm = Math.max(0, treadMm - 1.6);
-  const remainingLifePercent = Math.min(
-    100,
-    Math.round((remainingMm / usable) * 100),
-  );
-  const wearRate = tyre.wearRateMmPer1000Km || 0.12;
-  const estimatedRemainingKm = Math.round((remainingMm / wearRate) * 1000);
-  return { remainingLifePercent, estimatedRemainingKm };
-}
-
-async function applyTreadAlert(userId, tyre, treadMm) {
-  const dedupKey = `tyre:${tyre._id}:TREAD`;
-  if (treadMm <= 1.6) {
-    await upsertAlert({
-      userId,
-      vehicleId: tyre.vehicleId,
-      tyreId: tyre._id,
-      source: 'tread',
-      code: 'CRITICAL_TREAD',
-      severity: 'critical',
-      title: `${tyre.position || 'Tyre'} tread at legal minimum`,
-      message: `Tread depth is ${treadMm.toFixed(1)} mm (≤ 1.6 mm). Replace immediately.`,
-      dedupKey,
-    });
-  } else if (treadMm <= 3.0) {
-    await upsertAlert({
-      userId,
-      vehicleId: tyre.vehicleId,
-      tyreId: tyre._id,
-      source: 'tread',
-      code: 'LOW_TREAD',
-      severity: 'warning',
-      title: `${tyre.position || 'Tyre'} tread running low`,
-      message: `Tread depth is ${treadMm.toFixed(1)} mm. Plan replacement soon.`,
-      dedupKey,
-    });
-  } else {
-    await resolveAlertsByDedupKey(dedupKey);
-  }
-}
+const AI_DISCLAIMER =
+  'AI analysis is an assistance feature only and cannot measure exact tread depth ' +
+  'in millimetres from uncalibrated photographs. Physical inspection is required for ' +
+  'safety-critical decisions.';
 
 export async function getSignedUploadParams(userId, tyreId) {
   const tyre = await Tyre.findOne({ _id: tyreId, userId }).lean();
@@ -78,7 +42,6 @@ export async function uploadAndAnalyzeMultipart(userId, tyreId, file, meta = {})
     width: uploaded.width,
     height: uploaded.height,
     inspectionType: meta.inspectionType || 'tread',
-    estimatedTreadMm: meta.estimatedTreadMm,
     odometerKm: meta.odometerKm,
   });
 }
@@ -87,7 +50,6 @@ export async function analyzeInspection(userId, payload) {
   const tyre = await Tyre.findOne({ _id: payload.tyreId, userId });
   if (!tyre) throw ApiError.notFound('Tyre not found.');
 
-  // Ensure client-supplied Cloudinary asset belongs to this user's folder
   const expectedPrefix = buildUserTyreFolder(userId, payload.tyreId);
   if (!payload.publicId.startsWith(expectedPrefix)) {
     throw ApiError.forbidden(
@@ -96,11 +58,19 @@ export async function analyzeInspection(userId, payload) {
     );
   }
 
-  let estimatedTreadMm = payload.estimatedTreadMm ?? tyre.currentTreadMm;
+  let status = 'completed';
+  let treadObservation = 'Unable to determine';
+  let treadCondition = 'unknown';
   let wearPattern = 'unknown';
-  let damages = [];
-  let overallConfidence = payload.estimatedTreadMm !== undefined ? 1.0 : 0.0;
-  let modelVersion = 'manual-input';
+  let detectedDamage = [];
+  let confidenceScore = 0.0;
+  let isCriticalSafetyRisk = false;
+  let safetyWarning = '';
+  let recommendations = [
+    'Use a calibrated tread depth gauge or schedule a physical workshop check.',
+  ];
+  let qualityMetrics = { passed: true };
+  let modelVersion = 'ai-service-offline-fallback';
 
   if (env.aiServiceConfigured) {
     try {
@@ -126,69 +96,132 @@ export async function analyzeInspection(userId, payload) {
 
       if (response.ok) {
         const ai = await response.json();
-        estimatedTreadMm = ai.treadDepthMm ?? estimatedTreadMm;
+        status = ai.status === 'rejected_quality' ? 'rejected_quality' : 'completed';
+        treadObservation = ai.treadObservation ?? treadObservation;
+        treadCondition = ai.treadCondition ?? 'unknown';
         wearPattern = ai.wearPattern ?? 'unknown';
-        damages = Array.isArray(ai.damages) ? ai.damages : [];
-        overallConfidence = ai.confidence ?? 0.5;
-        modelVersion = ai.modelVersion ?? 'tf-v1';
+        confidenceScore = ai.confidence ?? 0.5;
+        isCriticalSafetyRisk = Boolean(ai.isCriticalSafetyRisk);
+        safetyWarning = ai.safetyWarning ?? '';
+        recommendations = Array.isArray(ai.recommendations)
+          ? ai.recommendations
+          : recommendations;
+        qualityMetrics = ai.quality ?? qualityMetrics;
+        modelVersion = ai.modelVersion ?? 'cv-tf-hybrid-v1';
+        detectedDamage = Array.isArray(ai.damages)
+          ? ai.damages.map((d) => ({
+              type: d.category ?? d.type ?? 'other',
+              severity: d.severity ?? 'low',
+              confidence: d.confidence ?? 0.5,
+              bbox: d.bbox,
+            }))
+          : [];
       }
     } catch {
-      // Preserve record with baseline metadata if AI service is temporarily unreachable
-      modelVersion = 'ai-unavailable-fallback';
+      // Keep graceful fallback record when AI service is unreachable
     }
   }
 
-  const { remainingLifePercent, estimatedRemainingKm } = computeRemainingMetrics(
-    tyre,
-    estimatedTreadMm,
-  );
+  // Persist AI assessment separately from physical gauge measurements
+  const aiAnalysis = await AiAnalysis.create({
+    userId,
+    vehicleId: tyre.vehicleId,
+    tyreId: tyre._id,
+    imageUrl: payload.secureUrl,
+    publicId: payload.publicId,
+    detectedDamage,
+    treadObservation,
+    treadCondition,
+    wearPattern,
+    confidenceScore,
+    isCriticalSafetyRisk,
+    safetyWarning,
+    recommendations,
+    disclaimer: AI_DISCLAIMER,
+    qualityMetrics,
+    status,
+    modelVersion,
+    analysisDate: new Date(),
+  });
 
-  const inspection = await TreadInspection.create({
+  // Also keep backward-compatible TreadInspection history entry
+  await TreadInspection.create({
     userId,
     vehicleId: tyre.vehicleId,
     tyreId: tyre._id,
     inspectionType: payload.inspectionType,
-    status: 'completed',
+    status,
     image: {
       publicId: payload.publicId,
       secureUrl: payload.secureUrl,
       width: payload.width,
       height: payload.height,
     },
-    estimatedTreadMm,
-    remainingLifePercent,
-    estimatedRemainingKm,
     wearPattern,
-    damages,
-    overallConfidence,
+    damages: detectedDamage.map((d) => ({
+      type: d.type,
+      severity: d.severity,
+      confidence: d.confidence,
+      bbox: d.bbox,
+    })),
+    overallConfidence: confidenceScore,
     modelVersion,
     odometerKm: payload.odometerKm,
   });
 
-  tyre.currentTreadMm = estimatedTreadMm;
-  tyre.estimatedRemainingKm = estimatedRemainingKm;
-  await tyre.save();
-
-  await applyTreadAlert(userId, tyre, estimatedTreadMm);
-
-  const severeDamage = damages.find(
-    (d) => d.severity === 'high' || d.severity === 'critical',
-  );
-  if (severeDamage) {
+  if (isCriticalSafetyRisk) {
+    const title = `Urgent: Possible serious damage on ${tyre.position || 'tyre'}`;
+    const msg =
+      safetyWarning ||
+      'AI detected possible bulge, major cut, or severe damage. Avoid unnecessary driving until professionally inspected.';
     await upsertAlert({
       userId,
       vehicleId: tyre.vehicleId,
       tyreId: tyre._id,
       source: 'damage',
-      code: 'TYRE_DAMAGE_DETECTED',
+      code: 'CRITICAL_DAMAGE_DETECTED',
       severity: 'critical',
-      title: `${tyre.position || 'Tyre'} damage detected`,
-      message: `Detected possible ${severeDamage.type}. Please inspect visually or visit a workshop.`,
-      dedupKey: `tyre:${tyre._id}:DAMAGE:${severeDamage.type}`,
+      title,
+      message: msg,
+      dedupKey: `tyre:${tyre._id}:CRITICAL_DAMAGE`,
+    });
+    await Notification.create({
+      userId,
+      vehicleId: tyre.vehicleId,
+      tyreId: tyre._id,
+      type: 'damage_alert',
+      title,
+      description: msg,
+      severity: 'critical',
+      actionRoute: `/tyres/${tyre._id}`,
     });
   }
 
-  return inspection;
+  return aiAnalysis;
+}
+
+export async function listTyreAiAnalyses(userId, tyreId, query = {}) {
+  const tyre = await Tyre.findOne({ _id: tyreId, userId }).lean();
+  if (!tyre) throw ApiError.notFound('Tyre not found.');
+
+  const { page, limit, skip } = parsePagination(query);
+  const filter = { tyreId, userId };
+  const [items, total] = await Promise.all([
+    AiAnalysis.find(filter).sort({ analysisDate: -1 }).skip(skip).limit(limit),
+    AiAnalysis.countDocuments(filter),
+  ]);
+
+  return { items, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+export async function listVehicleAiAnalyses(userId, vehicleId, query = {}) {
+  const { page, limit, skip } = parsePagination(query);
+  const filter = { vehicleId, userId };
+  const [items, total] = await Promise.all([
+    AiAnalysis.find(filter).sort({ analysisDate: -1 }).skip(skip).limit(limit),
+    AiAnalysis.countDocuments(filter),
+  ]);
+  return { items, meta: buildPaginationMeta({ page, limit, total }) };
 }
 
 export async function overrideInspectionDepth(userId, inspectionId, payload) {
@@ -198,38 +231,21 @@ export async function overrideInspectionDepth(userId, inspectionId, payload) {
   });
   if (!inspection) throw ApiError.notFound('Inspection not found.');
 
-  const tyre = await Tyre.findOne({ _id: inspection.tyreId, userId });
-  if (!tyre) throw ApiError.notFound('Tyre not found.');
-
-  const { remainingLifePercent, estimatedRemainingKm } = computeRemainingMetrics(
-    tyre,
-    payload.depthMm,
-  );
-
   inspection.manualOverride = {
     depthMm: payload.depthMm,
     note: payload.note,
     overriddenAt: new Date(),
   };
-  inspection.remainingLifePercent = remainingLifePercent;
-  inspection.estimatedRemainingKm = estimatedRemainingKm;
   await inspection.save();
-
-  tyre.currentTreadMm = payload.depthMm;
-  tyre.estimatedRemainingKm = estimatedRemainingKm;
-  await tyre.save();
-
-  await applyTreadAlert(userId, tyre, payload.depthMm);
   return inspection;
 }
 
 export async function getInspectionById(userId, inspectionId) {
-  const inspection = await TreadInspection.findOne({
-    _id: inspectionId,
-    userId,
-  });
-  if (!inspection) throw ApiError.notFound('Inspection not found.');
-  return inspection;
+  const inspection = await AiAnalysis.findOne({ _id: inspectionId, userId });
+  if (inspection) return inspection;
+  const legacy = await TreadInspection.findOne({ _id: inspectionId, userId });
+  if (!legacy) throw ApiError.notFound('Inspection not found.');
+  return legacy;
 }
 
 export async function listTyreInspections(userId, tyreId, query = {}) {
@@ -250,6 +266,11 @@ export async function listTyreInspections(userId, tyreId, query = {}) {
 }
 
 export async function deleteInspection(userId, inspectionId) {
+  const ai = await AiAnalysis.findOneAndDelete({ _id: inspectionId, userId });
+  if (ai) {
+    if (ai.publicId) await deleteImageAsset(ai.publicId);
+    return { id: String(ai._id), deleted: true };
+  }
   const inspection = await TreadInspection.findOneAndDelete({
     _id: inspectionId,
     userId,

@@ -1,11 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/telemetry_models.dart';
 import '../models/tyre_model.dart';
 import '../models/vehicle_model.dart';
 import '../providers/auth_provider.dart';
 import '../screens/alerts/alerts_screen.dart';
+import '../screens/alignment/alignment_screen.dart';
+import '../screens/analytics/analytics_dashboard_screen.dart';
 import '../screens/auth/email_verification_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -13,11 +18,19 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/checks/checks_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/inspections/ai_analysis_result_screen.dart';
+import '../screens/inspections/ai_inspection_screen.dart';
 import '../screens/maintenance/maintenance_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/pressure/pressure_history_screen.dart';
+import '../screens/pressure/pressure_monitor_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/replacement/replacement_prediction_screen.dart';
+import '../screens/rotation/rotation_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/splash/splash_screen.dart';
+import '../screens/tread/tread_monitor_screen.dart';
+import '../screens/trip_check/pre_trip_inspection_screen.dart';
 import '../screens/tyres/tyre_detail_screen.dart';
 import '../screens/tyres/tyre_form_screen.dart';
 import '../screens/vehicles/vehicle_form_screen.dart';
@@ -272,6 +285,108 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             child: TyreDetailScreen(tyreId: tyreId),
           );
         },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.pressureMonitor,
+        name: 'pressure-monitor',
+        pageBuilder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return _buildTransitionPage(
+            state: state,
+            child: PressureMonitorScreen(
+              initialTyreId: extra?['tyreId'] as String?,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.pressureHistory,
+        name: 'pressure-history',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const PressureHistoryScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.treadMonitor,
+        name: 'tread-monitor',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const TreadMonitorScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.aiInspection,
+        name: 'ai-inspection',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const AiInspectionScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.aiResult,
+        name: 'ai-result',
+        pageBuilder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          final result = extra['result'] as AiAnalysisResult;
+          return _buildTransitionPage(
+            state: state,
+            child: AiAnalysisResultScreen(
+              result: result,
+              localBytes: extra['localBytes'] as Uint8List?,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.rotation,
+        name: 'rotation',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const RotationScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.alignment,
+        name: 'alignment',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const AlignmentScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.replacement,
+        name: 'replacement',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const ReplacementPredictionScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.analytics,
+        name: 'analytics',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const AnalyticsDashboardScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.tripCheck,
+        name: 'trip-check',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const PreTripInspectionScreen(),
+        ),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

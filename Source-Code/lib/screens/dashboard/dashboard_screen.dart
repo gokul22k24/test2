@@ -165,12 +165,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         _QuickActionTile(
                           icon: Icons.speed_rounded,
                           label: 'Add Pressure',
-                          onTap: () => context.go(AppRoutes.checks),
+                          onTap: () => context.push(AppRoutes.pressureMonitor),
                         ),
                         _QuickActionTile(
                           icon: Icons.document_scanner_outlined,
                           label: 'Scan Tyre',
-                          onTap: () => context.go(AppRoutes.checks),
+                          onTap: () => context.push(AppRoutes.aiInspection),
                         ),
                         _QuickActionTile(
                           icon: Icons.build_outlined,
@@ -178,9 +178,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           onTap: () => context.go(AppRoutes.maintenance),
                         ),
                         _QuickActionTile(
-                          icon: Icons.directions_car_outlined,
-                          label: 'View Vehicle',
-                          onTap: () => context.go(AppRoutes.vehicles),
+                          icon: Icons.verified_user_outlined,
+                          label: 'Pre-Trip Check',
+                          onTap: () => context.push(AppRoutes.tripCheck),
+                        ),
+                        _QuickActionTile(
+                          icon: Icons.analytics_outlined,
+                          label: 'Analytics',
+                          onTap: () => context.push(AppRoutes.analytics),
+                        ),
+                        _QuickActionTile(
+                          icon: Icons.sync_rounded,
+                          label: 'Rotation',
+                          onTap: () => context.push(AppRoutes.rotation),
                         ),
                       ],
                     ),

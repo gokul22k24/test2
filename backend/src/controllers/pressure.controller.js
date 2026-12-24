@@ -32,6 +32,38 @@ export const listPressureLogs = asyncHandler(async (req, res) => {
   sendSuccess(res, items, { meta });
 });
 
+export const listVehiclePressureLogs = asyncHandler(async (req, res) => {
+  const { items, meta } = await pressureService.listVehiclePressureLogs(
+    req.user.id,
+    req.params.vehicleId,
+    req.query,
+  );
+  sendSuccess(res, items, { meta });
+});
+
+export const getVehiclePressureAnalytics = asyncHandler(async (req, res) => {
+  const summary = await pressureService.getVehiclePressureAnalytics(
+    req.user.id,
+    req.params.vehicleId,
+    req.query,
+  );
+  sendSuccess(res, summary);
+});
+
+export const downloadPressureReport = asyncHandler(async (req, res) => {
+  const csv = await pressureService.generatePressureCsvReport(
+    req.user.id,
+    req.params.vehicleId,
+    req.query,
+  );
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="tyretrack-pressure-${req.params.vehicleId}.csv"`,
+  );
+  res.status(200).send(csv);
+});
+
 export const deletePressureLog = asyncHandler(async (req, res) => {
   const result = await pressureService.deletePressureLog(
     req.user.id,

@@ -1,8 +1,12 @@
 import { Router } from 'express';
 
+import * as alignmentController from '../controllers/alignment.controller.js';
 import * as insightsController from '../controllers/insights.controller.js';
+import * as inspectionController from '../controllers/inspection.controller.js';
 import * as maintenanceController from '../controllers/maintenance.controller.js';
 import * as pressureController from '../controllers/pressure.controller.js';
+import * as replacementController from '../controllers/replacement.controller.js';
+import * as rotationController from '../controllers/rotation.controller.js';
 import * as tyreController from '../controllers/tyre.controller.js';
 import * as vehicleController from '../controllers/vehicle.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -13,6 +17,9 @@ import {
   bulkPressureLogSchema,
   createMaintenanceSchema,
   createTripCheckSchema,
+  recordAlignmentSchema,
+  recordRotationSchema,
+  rotationConfigSchema,
 } from '../validators/telemetry.validator.js';
 import {
   createTyreSchema,
@@ -76,6 +83,26 @@ router.post(
   pressureController.logBulkPressure,
 );
 router.get(
+  '/:vehicleId/pressure-logs',
+  validate({ params: vehicleIdParamSchema }),
+  pressureController.listVehiclePressureLogs,
+);
+router.get(
+  '/:vehicleId/pressure-analytics',
+  validate({ params: vehicleIdParamSchema }),
+  pressureController.getVehiclePressureAnalytics,
+);
+router.get(
+  '/:vehicleId/pressure-report',
+  validate({ params: vehicleIdParamSchema }),
+  pressureController.downloadPressureReport,
+);
+router.get(
+  '/:vehicleId/ai-analyses',
+  validate({ params: vehicleIdParamSchema }),
+  inspectionController.listVehicleAiAnalyses,
+);
+router.get(
   '/:vehicleId/maintenance',
   validate({ params: vehicleIdParamSchema }),
   maintenanceController.listMaintenance,
@@ -99,6 +126,36 @@ router.get(
   '/:vehicleId/analytics',
   validate({ params: vehicleIdParamSchema }),
   insightsController.getVehicleAnalytics,
+);
+router.get(
+  '/:vehicleId/rotation',
+  validate({ params: vehicleIdParamSchema }),
+  rotationController.getRotationSchedule,
+);
+router.patch(
+  '/:vehicleId/rotation/config',
+  validate({ params: vehicleIdParamSchema, body: rotationConfigSchema }),
+  rotationController.updateRotationConfig,
+);
+router.post(
+  '/:vehicleId/rotation',
+  validate({ params: vehicleIdParamSchema, body: recordRotationSchema }),
+  rotationController.recordRotation,
+);
+router.get(
+  '/:vehicleId/alignment',
+  validate({ params: vehicleIdParamSchema }),
+  alignmentController.getAlignmentOverview,
+);
+router.post(
+  '/:vehicleId/alignment',
+  validate({ params: vehicleIdParamSchema, body: recordAlignmentSchema }),
+  alignmentController.recordAlignmentService,
+);
+router.get(
+  '/:vehicleId/replacement-predictions',
+  validate({ params: vehicleIdParamSchema }),
+  replacementController.getVehicleReplacementPredictions,
 );
 
 export default router;

@@ -72,3 +72,18 @@ export const removeDevice = asyncHandler(async (req, res) => {
   );
   sendSuccess(res, result);
 });
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const result = await authService.changePassword(req.user.id, req.body);
+  sendSuccess(res, result, { message: result.message });
+});
+
+export const uploadProfileAvatar = asyncHandler(async (req, res) => {
+  const user = await authService.uploadProfileAvatar(req.user.id, req.file);
+  sendSuccess(res, { user }, { message: 'Profile photo updated.' });
+});
+
+export const deleteAccount = asyncHandler(async (req, res) => {
+  const result = await authService.deleteAccount(req.user.id);
+  sendSuccess(res, result, { message: 'Account deleted.' });
+});

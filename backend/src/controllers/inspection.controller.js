@@ -59,6 +59,24 @@ export const listTyreInspections = asyncHandler(async (req, res) => {
   sendSuccess(res, items, { meta });
 });
 
+export const listTyreAiAnalyses = asyncHandler(async (req, res) => {
+  const { items, meta } = await inspectionService.listTyreAiAnalyses(
+    req.user.id,
+    req.params.tyreId,
+    req.query,
+  );
+  sendSuccess(res, items, { meta });
+});
+
+export const listVehicleAiAnalyses = asyncHandler(async (req, res) => {
+  const { items, meta } = await inspectionService.listVehicleAiAnalyses(
+    req.user.id,
+    req.params.vehicleId,
+    req.query,
+  );
+  sendSuccess(res, items, { meta });
+});
+
 export const overrideInspection = asyncHandler(async (req, res) => {
   const inspection = await inspectionService.overrideInspectionDepth(
     req.user.id,

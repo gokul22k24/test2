@@ -39,3 +39,12 @@ export const deleteMaintenance = asyncHandler(async (req, res) => {
   );
   sendSuccess(res, result, { message: 'Maintenance record deleted.' });
 });
+
+export const uploadMaintenanceReceipt = asyncHandler(async (req, res) => {
+  const log = await maintenanceService.uploadMaintenanceReceipt(
+    req.user.id,
+    req.params.id,
+    req.file,
+  );
+  sendSuccess(res, log, { message: 'Receipt uploaded.' });
+});

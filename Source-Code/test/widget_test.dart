@@ -11,12 +11,16 @@ import 'package:tyretrack/routing/app_routes.dart';
 import 'package:tyretrack/models/api_response.dart';
 import 'package:tyretrack/models/app_exception.dart';
 import 'package:tyretrack/models/dashboard_models.dart';
+import 'package:tyretrack/models/fleet_ops_models.dart';
+import 'package:tyretrack/models/telemetry_models.dart';
 import 'package:tyretrack/models/tyre_model.dart';
 import 'package:tyretrack/models/user_model.dart';
 import 'package:tyretrack/models/vehicle_model.dart';
 import 'package:tyretrack/providers/core_providers.dart';
 import 'package:tyretrack/repositories/auth_repository.dart';
 import 'package:tyretrack/repositories/dashboard_repository.dart';
+import 'package:tyretrack/repositories/maintenance_repository.dart';
+import 'package:tyretrack/screens/inspections/ai_analysis_result_screen.dart';
 import 'package:tyretrack/services/api_client.dart';
 import 'package:tyretrack/services/error_handler.dart';
 import 'package:tyretrack/services/responsive.dart';
@@ -24,6 +28,22 @@ import 'package:tyretrack/services/secure_storage_service.dart';
 import 'package:tyretrack/themes/app_theme.dart';
 import 'package:tyretrack/widgets/dashboard/tyre_health_card.dart';
 import 'package:tyretrack/widgets/dashboard/vehicle_tyre_diagram.dart';
+
+class _FakeMaintenanceRepository extends MaintenanceRepository {
+  _FakeMaintenanceRepository()
+      : super(ApiClient(secureStorage: SecureStorageService()));
+
+  @override
+  Future<ApiResponse<List<MaintenanceItem>>> fetchLogs(
+    String vehicleId, {
+    String? type,
+    String? tyreId,
+    DateTime? from,
+    DateTime? to,
+    int limit = 50,
+  }) async =>
+      const ApiResponse(success: true, data: []);
+}
 
 class _FakeDashboardRepository extends DashboardRepository {
   _FakeDashboardRepository()
@@ -419,6 +439,9 @@ void main() {
         dashboardRepositoryProvider.overrideWithValue(
           _FakeDashboardRepository(),
         ),
+        maintenanceRepositoryProvider.overrideWithValue(
+          _FakeMaintenanceRepository(),
+        ),
         authRepositoryProvider.overrideWithValue(
           _FakeAuthRepository(
             hasToken: true,
@@ -508,7 +531,7 @@ void main() {
 
     await tester.tap(find.text('Maintenance').first);
     await tester.pumpAndSettle();
-    expect(find.text('Service Timeline Ready'), findsOneWidget);
+    expect(find.text('No Maintenance Records'), findsOneWidget);
 
     await tester.tap(find.text('Profile').first);
     await tester.pumpAndSettle();
@@ -742,5 +765,103 @@ void main() {
 
     expect(find.text('Mobile number'), findsOneWidget);
     expect(find.text('Terms & Conditions'), findsOneWidget);
+  });
+
+  test('UnitFormatter converts PSI, bar, and kPa accurately', () {
+    expect(UnitFormatter.toPsi(33, unit: 'PSI'), closeTo(33.0, 0.01));
+    expect(UnitFormatter.toPsi(2.2, unit: 'bar'), closeTo(31.91, 0.2));
+    expect(UnitFormatter.toPsi(227.5, unit: 'kPa'), closeTo(33.0, 0.2));
+    expect(UnitFormatter.pressure(33.0, unit: 'kPa'), contains('kPa'));
+  });
+
+  testWidgets(
+      'AiAnalysisResultScreen renders critical safety warning and disclaimer',
+      (tester) async {
+    final result = AiAnalysisResult(
+      id: 'ai1',
+      tyreId: 't1',
+      imageUrl: '',
+      treadObservation: 'Possible damage',
+      treadCondition: 'severe_wear',
+      wearPattern: 'uneven',
+      confidenceScore: 0.87,
+      status: 'completed',
+      analysisDate: DateTime(2026, 12, 24),
+      isCriticalSafetyRisk: true,
+      safetyWarning:
+          'Potential sidewall bulge detected. Avoid unnecessary driving and seek professional inspection.',
+      recommendations: const [
+        'Avoid highway speeds until a technician inspects the sidewall.',
+      ],
+      disclaimer:
+          'AI analysis is an assistance feature; uncalibrated photos cannot measure exact tread depth in mm.',
+      detectedDamage: const [
+        AiDamageFinding(
+          type: 'bulges_deformation',
+          confidence: 0.87,
+          severity: 'critical',
+          bbox: [0.2, 0.3, 0.4, 0.25],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: AiAnalysisResultScreen(result: result),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Critical Safety Warning'), findsOneWidget);
+    expect(find.text('Possible damage'), findsOneWidget);
+    expect(find.text('Bulges / Deformation'), findsOneWidget);
+    expect(
+      find.textContaining('cannot measure exact tread depth in mm'),
+      findsOneWidget,
+    );
+  });
+
+  test('FleetOps models parse rotation, replacement, and analytics payloads', () {
+    final rotation = RotationScheduleModel.fromJson({
+      'vehicleId': 'v1',
+      'currentOdometerKm': 18500,
+      'lastRotationKm': 10000,
+      'kmDrivenSinceRotation': 8500,
+      'intervalKm': 10000,
+      'intervalDays': 180,
+      'nextDueKm': 20000,
+      'kmRemaining': 1500,
+      'daysRemaining': 20,
+      'status': 'due_soon',
+      'drivetrainType': 'awd',
+      'recommendation': {
+        'pattern': 'x_pattern',
+        'label': 'X-Pattern (Recommended for AWD)',
+        'reason': 'AWD drivetrain',
+        'suggestedPositionMap': {'FL': 'RR', 'FR': 'RL'},
+      },
+    });
+    expect(rotation.recommendation.pattern, 'x_pattern');
+    expect(rotation.recommendation.suggestedPositionMap['FL'], 'RR');
+
+    final analytics = VehicleAnalyticsModel.fromJson({
+      'vehicleId': 'v1',
+      'period': 'monthly',
+      'healthScore': 91,
+      'activeTyreCount': 4,
+      'averageTreadMm': 6.1,
+      'averagePressurePsi': 33.2,
+      'totalDistanceTravelledKm': 18500,
+      'totalMaintenanceSpend': 2400,
+      'totalSpend': 2400,
+      'completedRotationsCount': 2,
+      'expenseByCategory': [
+        {'category': 'rotation', 'totalCost': 900},
+        {'category': 'alignment', 'totalCost': 1500},
+      ],
+    });
+    expect(analytics.healthScore, 91);
+    expect(analytics.expenseByCategory.length, 2);
   });
 }

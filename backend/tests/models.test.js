@@ -14,6 +14,14 @@ import {
 } from '../src/models/index.js';
 import { assertOwnership, scopedFilter } from '../src/utils/accessGuard.js';
 import { computeVehicleTyreSummary } from '../src/services/vehicle.service.js';
+import {
+  computePressureAnalytics,
+  toCanonicalPsi,
+} from '../src/services/pressure.service.js';
+import { evaluateManualTreadMetrics } from '../src/services/tread.service.js';
+import { recommendRotationPattern } from '../src/services/rotation.service.js';
+import { computeTyreReplacementEstimate } from '../src/services/replacement.service.js';
+import { ALIGNMENT_DISCLAIMER } from '../src/services/alignment.service.js';
 
 const uid = new mongoose.Types.ObjectId();
 const otherUid = new mongoose.Types.ObjectId();
@@ -227,5 +235,120 @@ describe('Access control helpers', () => {
     assert.equal(summary.activeTyreCount, 4);
     assert.equal(summary.tyresNeedingAttention, 2); // FR + RL (SPARE excluded)
     assert.equal(summary.healthScore, 48); // 100 - 12 - 10 - 30
+  });
+});
+
+describe('Pressure & Tread telemetry helpers', () => {
+  it('converts PSI, bar, and kPa to canonical PSI', () => {
+    assert.equal(toCanonicalPsi(33, 'PSI'), 33);
+    assert.ok(Math.abs(toCanonicalPsi(2.2, 'bar') - 31.9) < 0.2);
+    assert.ok(Math.abs(toCanonicalPsi(220, 'kPa') - 31.9) < 0.2);
+  });
+
+  it('detects repeated pressure loss and unusual variation in analytics', () => {
+    const now = Date.now();
+    const logs = [
+      {
+        _id: new mongoose.Types.ObjectId(),
+        tyreId: { _id: tid, position: 'FL', brand: 'Michelin', model: 'Primacy' },
+        pressurePsi: 33,
+        recommendedPsi: 33,
+        status: 'normal',
+        recordedAt: new Date(now - 3 * 86400_000),
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        tyreId: { _id: tid, position: 'FL', brand: 'Michelin', model: 'Primacy' },
+        pressurePsi: 27,
+        recommendedPsi: 33,
+        status: 'low',
+        recordedAt: new Date(now - 2 * 86400_000),
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        tyreId: { _id: tid, position: 'FL', brand: 'Michelin', model: 'Primacy' },
+        pressurePsi: 26,
+        recommendedPsi: 33,
+        status: 'low',
+        recordedAt: new Date(now - 1 * 86400_000),
+      },
+    ];
+    const analytics = computePressureAnalytics(logs, 'daily');
+    assert.equal(analytics.totalReadings, 3);
+    assert.equal(analytics.repeatedPressureLoss, true);
+    assert.ok(analytics.unusualVariations.length >= 1);
+  });
+
+  it('evaluates manual tread wear %, uneven wear spread, and safety limits', () => {
+    const uneven = evaluateManualTreadMetrics({
+      treadDepthMm: 4.5,
+      initialTreadMm: 8.0,
+      innerDepthMm: 3.0,
+      centerDepthMm: 4.8,
+      outerDepthMm: 4.5,
+      regionalMinMm: 1.6,
+    });
+    assert.equal(uneven.unevenWearDetected, true);
+    assert.equal(uneven.wearType, 'edge_wear');
+    assert.ok(uneven.wearPercentage > 50);
+
+    const center = evaluateManualTreadMetrics({
+      treadDepthMm: 4.0,
+      initialTreadMm: 8.0,
+      innerDepthMm: 5.5,
+      centerDepthMm: 3.5,
+      outerDepthMm: 5.5,
+      regionalMinMm: 1.6,
+    });
+    assert.equal(center.unevenWearDetected, true);
+    assert.equal(center.wearType, 'center_wear');
+  });
+});
+
+describe('Rotation, Alignment & Replacement helpers', () => {
+  it('selects drivetrain-aware and directional rotation patterns', () => {
+    const fwd = recommendRotationPattern({ drivetrainType: 'fwd' });
+    assert.equal(fwd.pattern, 'forward_cross');
+
+    const rwd = recommendRotationPattern({ drivetrainType: 'rwd' });
+    assert.equal(rwd.pattern, 'rearward_cross');
+
+    const directional = recommendRotationPattern({
+      drivetrainType: 'awd',
+      directionalTyres: true,
+    });
+    assert.equal(directional.pattern, 'front_to_rear');
+
+    const staggered = recommendRotationPattern({
+      drivetrainType: 'rwd',
+      staggeredFitment: true,
+    });
+    assert.equal(staggered.pattern, 'side_to_side');
+  });
+
+  it('computes replacement wear rate, reliability, and disclaimer', () => {
+    const estimate = computeTyreReplacementEstimate({
+      tyre: {
+        _id: tid,
+        position: 'FL',
+        brand: 'Michelin',
+        model: 'Primacy 4',
+        initialTreadMm: 8.0,
+        currentTreadMm: 4.0,
+      },
+      vehicle: { odometerKm: 25000 },
+      treadRecords: [
+        { treadDepthMm: 7.0, odometerKm: 5000, inspectionDate: '2026-01-01' },
+        { treadDepthMm: 6.0, odometerKm: 10000, inspectionDate: '2026-03-01' },
+        { treadDepthMm: 5.0, odometerKm: 15000, inspectionDate: '2026-05-01' },
+        { treadDepthMm: 4.0, odometerKm: 20000, inspectionDate: '2026-07-01' },
+      ],
+      safetyThresholdMm: 1.6,
+    });
+    assert.equal(estimate.reliabilityLabel, 'high');
+    assert.ok(estimate.wearRateMmPer1000Km > 0);
+    assert.ok(estimate.estimatedRemainingKm > 0);
+    assert.ok(estimate.disclaimer.includes('never guarantee'));
+    assert.ok(ALIGNMENT_DISCLAIMER.includes('cannot physically measure'));
   });
 });

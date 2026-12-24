@@ -39,6 +39,12 @@ class LocalStorageService {
   Future<void> saveDistanceUnit(String unit) =>
       _prefs.setString(StorageKeys.distanceUnit, unit);
 
+  double readRegionalMinTreadMm() =>
+      _prefs.getDouble(StorageKeys.regionalMinTreadMm) ?? 1.6;
+
+  Future<void> saveRegionalMinTreadMm(double mm) =>
+      _prefs.setDouble(StorageKeys.regionalMinTreadMm, mm);
+
   String? readSelectedVehicleId() =>
       _prefs.getString(StorageKeys.selectedVehicleId);
 

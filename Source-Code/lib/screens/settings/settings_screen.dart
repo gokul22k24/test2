@@ -86,6 +86,7 @@ class SettingsScreen extends ConsumerWidget {
                             segments: const [
                               ButtonSegment(value: 'PSI', label: Text('PSI')),
                               ButtonSegment(value: 'bar', label: Text('bar')),
+                              ButtonSegment(value: 'kPa', label: Text('kPa')),
                             ],
                             selected: {units.pressureUnit},
                             onSelectionChanged: (selected) {
@@ -114,6 +115,40 @@ class SettingsScreen extends ConsumerWidget {
                               ref
                                   .read(unitPreferencesProvider.notifier)
                                   .setDistanceUnit(selected.first);
+                            },
+                          ),
+                        ],
+                      ),
+                      const Divider(height: AppSpacing.xxl),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Regional Tread Limit',
+                                  style: context.textTheme.titleSmall,
+                                ),
+                                Text(
+                                  'Minimum legal/safety tread depth',
+                                  style: context.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          SegmentedButton<double>(
+                            segments: const [
+                              ButtonSegment(value: 1.6, label: Text('1.6 mm')),
+                              ButtonSegment(value: 2.0, label: Text('2.0 mm')),
+                              ButtonSegment(value: 3.0, label: Text('3.0 mm')),
+                            ],
+                            selected: {units.regionalMinTreadMm},
+                            onSelectionChanged: (selected) {
+                              ref
+                                  .read(unitPreferencesProvider.notifier)
+                                  .setRegionalMinTreadMm(selected.first);
                             },
                           ),
                         ],

@@ -3,7 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../repositories/auth_repository.dart';
 import '../repositories/dashboard_repository.dart';
+import '../repositories/fleet_ops_repository.dart';
+import '../repositories/inspection_repository.dart';
 import '../repositories/maintenance_repository.dart';
+import '../repositories/pressure_repository.dart';
+import '../repositories/tread_repository.dart';
 import '../repositories/tyre_repository.dart';
 import '../repositories/vehicle_repository.dart';
 import '../services/api_client.dart';
@@ -55,4 +59,20 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
 
 final maintenanceRepositoryProvider = Provider<MaintenanceRepository>((ref) {
   return MaintenanceRepository(ref.watch(apiClientProvider));
+});
+
+final pressureRepositoryProvider = Provider<PressureRepository>((ref) {
+  return PressureRepository(ref.watch(apiClientProvider));
+});
+
+final treadRepositoryProvider = Provider<TreadRepository>((ref) {
+  return TreadRepository(ref.watch(apiClientProvider));
+});
+
+final inspectionRepositoryProvider = Provider<InspectionRepository>((ref) {
+  return InspectionRepository(ref.watch(apiClientProvider));
+});
+
+final fleetOpsRepositoryProvider = Provider<FleetOpsRepository>((ref) {
+  return FleetOpsRepository(ref.watch(apiClientProvider));
 });

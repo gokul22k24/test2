@@ -6,6 +6,13 @@ const detectedDamageSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: [
+        'sidewall_cracks',
+        'visible_cuts',
+        'bulges_deformation',
+        'uneven_tread_wear',
+        'foreign_objects',
+        'abnormal_tread_patterns',
+        'severe_surface_damage',
         'crack',
         'cut',
         'bulge',
@@ -84,6 +91,17 @@ const aiAnalysisSchema = new mongoose.Schema(
       type: [detectedDamageSchema],
       default: [],
     },
+    treadObservation: {
+      type: String,
+      enum: [
+        'Normal tread appearance',
+        'Visible tread wear',
+        'Uneven wear',
+        'Possible damage',
+        'Unable to determine',
+      ],
+      default: 'Unable to determine',
+    },
     treadCondition: {
       type: String,
       required: true,
@@ -109,6 +127,10 @@ const aiAnalysisSchema = new mongoose.Schema(
       min: [0, 'Confidence score must be between 0 and 1.'],
       max: [1, 'Confidence score must be between 0 and 1.'],
     },
+    isCriticalSafetyRisk: { type: Boolean, default: false },
+    safetyWarning: { type: String, default: '' },
+    recommendations: { type: [String], default: [] },
+    disclaimer: { type: String, default: '' },
     modelVersion: { type: String, required: true, default: 'tf-tyre-v1' },
     qualityMetrics: {
       blurScore: { type: Number },

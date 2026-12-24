@@ -386,3 +386,79 @@ export async function resendEmailVerification({ email }) {
   }
   return genericResponse;
 }
+
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || !user.isActive) {
+    throw ApiError.notFound('User account not found.');
+  }
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) {
+    throw ApiError.badRequest(
+      'Current password is incorrect.',
+      'INVALID_CURRENT_PASSWORD',
+    );
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  await user.save();
+
+  await RefreshToken.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
+
+  return { changed: true, message: 'Password updated successfully.' };
+}
+
+export async function uploadProfileAvatar(userId, file) {
+  const { uploadImageBuffer } = await import('./cloudinary.service.js');
+  const uploaded = await uploadImageBuffer(file.buffer, {
+    userId,
+    folderOverride: `tyretrack/avatars/${userId}`,
+  });
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    {
+      $set: {
+        profileImage: {
+          publicId: uploaded.publicId,
+          url: uploaded.secureUrl,
+        },
+      },
+    },
+    { new: true },
+  );
+  if (!user) throw ApiError.notFound('User account not found.');
+  return user.toJSON();
+}
+
+export async function deleteAccount(userId) {
+  const user = await User.findByIdAndUpdate(
+    userId,
+    {
+      $set: {
+        isActive: false,
+        fcmDevices: [],
+        name: 'Deleted User',
+        phoneNumber: '',
+        email: `deleted_${userId}@deleted.tyretrack.local`,
+      },
+    },
+    { new: true },
+  );
+  if (!user) throw ApiError.notFound('User account not found.');
+
+  await RefreshToken.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
+
+  return {
+    deleted: true,
+    retentionPolicy:
+      'Personal identifiers anonymized and active sessions revoked immediately.',
+  };
+}

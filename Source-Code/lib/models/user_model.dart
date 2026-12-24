@@ -36,6 +36,8 @@ class UserModel {
     required this.name,
     required this.email,
     this.phoneNumber = '',
+    this.profileImageUrl = '',
+    this.createdAt,
     this.isVerified = false,
     this.role = 'user',
     this.preferences = const UserPreferences(),
@@ -45,17 +47,25 @@ class UserModel {
   final String name;
   final String email;
   final String phoneNumber;
+  final String profileImageUrl;
+  final DateTime? createdAt;
   final bool isVerified;
   final String role;
   final UserPreferences preferences;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final prefs = json['preferences'];
+    final img = json['profileImage'];
     return UserModel(
       id: (json['id'] ?? json['_id'] ?? '') as String,
       name: json['name'] as String? ?? '',
       email: json['email'] as String? ?? '',
       phoneNumber: json['phoneNumber'] as String? ?? '',
+      profileImageUrl:
+          img is Map<String, dynamic> ? (img['url'] as String? ?? '') : '',
+      createdAt: json['createdAt'] is String
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
       isVerified: json['isVerified'] as bool? ?? false,
       role: json['role'] as String? ?? 'user',
       preferences: prefs is Map<String, dynamic>

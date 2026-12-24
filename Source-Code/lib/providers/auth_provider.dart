@@ -281,6 +281,17 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<void> refreshUser() async {
+    try {
+      final resp = await ref.read(authRepositoryProvider).getCurrentUser();
+      if (resp.data != null) {
+        state = state.copyWith(user: resp.data);
+      }
+    } catch (_) {
+      // Keep existing cached user if offline
+    }
+  }
+
   Future<void> logout() async {
     await ref.read(authRepositoryProvider).logout();
     state = const AuthState(status: AuthStatus.unauthenticated);

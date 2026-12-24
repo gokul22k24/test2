@@ -28,6 +28,7 @@ export const getVehicleAnalytics = asyncHandler(async (req, res) => {
   const stats = await analyticsService.getVehicleAnalytics(
     req.user.id,
     req.params.vehicleId,
+    req.query,
   );
   sendSuccess(res, stats);
 });

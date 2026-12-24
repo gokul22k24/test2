@@ -4,7 +4,10 @@ import * as alertController from '../controllers/alert.controller.js';
 import * as insightsController from '../controllers/insights.controller.js';
 import * as maintenanceController from '../controllers/maintenance.controller.js';
 import * as pressureController from '../controllers/pressure.controller.js';
+import * as treadController from '../controllers/tread.controller.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
+import { uploadRateLimiter } from '../middleware/rateLimit.middleware.js';
+import { uploadSingleImage } from '../middleware/upload.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import {
   snoozeReminderSchema,
@@ -20,6 +23,14 @@ export const pressureRouter = Router()
     pressureController.deletePressureLog,
   );
 
+export const treadRouter = Router()
+  .use(authenticate)
+  .delete(
+    '/:id',
+    validate({ params: idParamSchema }),
+    treadController.deleteTreadRecord,
+  );
+
 export const maintenanceRouter = Router()
   .use(authenticate)
   .patch(
@@ -31,6 +42,13 @@ export const maintenanceRouter = Router()
     '/:id',
     validate({ params: idParamSchema }),
     maintenanceController.deleteMaintenance,
+  )
+  .post(
+    '/:id/receipt',
+    uploadRateLimiter,
+    validate({ params: idParamSchema }),
+    ...uploadSingleImage,
+    maintenanceController.uploadMaintenanceReceipt,
   );
 
 export const alertRouter = Router()

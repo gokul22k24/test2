@@ -13,3 +13,4 @@ export { Alert } from './alert.model.js';
 export { Reminder } from './reminder.model.js';
 export { TripCheck } from './tripCheck.model.js';
 export { TreadInspection } from './treadInspection.model.js';
+export { ReplacementPrediction } from './replacementPrediction.model.js';

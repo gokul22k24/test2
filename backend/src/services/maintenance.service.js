@@ -4,6 +4,7 @@ import { Tyre } from '../models/tyre.model.js';
 import { Vehicle } from '../models/vehicle.model.js';
 import { ApiError } from '../utils/apiError.js';
 import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
+import { uploadImageBuffer } from './cloudinary.service.js';
 
 export async function listMaintenanceLogs(userId, vehicleId, query = {}) {
   const vehicle = await Vehicle.findOne({ _id: vehicleId, userId }).lean();
@@ -12,16 +13,39 @@ export async function listMaintenanceLogs(userId, vehicleId, query = {}) {
   const { page, limit, skip } = parsePagination(query);
   const filter = { vehicleId, userId };
   if (query.type) filter.type = query.type;
+  if (query.tyreId) filter.tyreIds = query.tyreId;
+  if (query.from || query.to) {
+    filter.performedAt = {};
+    if (query.from) filter.performedAt.$gte = new Date(query.from);
+    if (query.to) filter.performedAt.$lte = new Date(query.to);
+  }
 
-  const [items, total] = await Promise.all([
+  const [items, total, allForSummary] = await Promise.all([
     MaintenanceLog.find(filter)
       .sort({ performedAt: -1 })
       .skip(skip)
       .limit(limit),
     MaintenanceLog.countDocuments(filter),
+    MaintenanceLog.find(filter).select('cost type').lean(),
   ]);
 
-  return { items, meta: buildPaginationMeta({ page, limit, total }) };
+  const totalExpense = allForSummary.reduce((s, x) => s + (x.cost || 0), 0);
+  const byCategory = {};
+  for (const item of allForSummary) {
+    byCategory[item.type] = (byCategory[item.type] || 0) + (item.cost || 0);
+  }
+
+  return {
+    items,
+    meta: {
+      ...buildPaginationMeta({ page, limit, total }),
+      summary: {
+        totalExpense,
+        count: allForSummary.length,
+        byCategory,
+      },
+    },
+  };
 }
 
 export async function createMaintenanceLog(userId, vehicleId, payload) {
@@ -128,4 +152,21 @@ export async function deleteMaintenanceLog(userId, logId) {
   const deleted = await MaintenanceLog.findOneAndDelete({ _id: logId, userId });
   if (!deleted) throw ApiError.notFound('Maintenance log not found.');
   return { id: String(deleted._id), deleted: true };
+}
+
+export async function uploadMaintenanceReceipt(userId, logId, file) {
+  const log = await MaintenanceLog.findOne({ _id: logId, userId });
+  if (!log) throw ApiError.notFound('Maintenance log not found.');
+
+  const uploaded = await uploadImageBuffer(file.buffer, {
+    userId,
+    folderOverride: `tyretrack/receipts/${userId}`,
+  });
+
+  log.receiptImage = {
+    publicId: uploaded.publicId,
+    secureUrl: uploaded.secureUrl,
+  };
+  await log.save();
+  return log;
 }

@@ -40,6 +40,9 @@ class MaintenanceItem {
     this.cost = 0,
     this.currency = 'INR',
     this.serviceCenter,
+    this.description,
+    this.receiptUrl,
+    this.tyreIds = const [],
     this.notes,
   });
 
@@ -51,9 +54,14 @@ class MaintenanceItem {
   final double cost;
   final String currency;
   final String? serviceCenter;
+  final String? description;
+  final String? receiptUrl;
+  final List<String> tyreIds;
   final String? notes;
 
   factory MaintenanceItem.fromJson(Map<String, dynamic> json) {
+    final receipt = json['receiptImage'];
+    final rawTyreIds = json['tyreIds'] as List<dynamic>? ?? const [];
     return MaintenanceItem(
       id: (json['id'] ?? json['_id'] ?? '') as String,
       vehicleId: json['vehicleId'] as String? ?? '',
@@ -65,6 +73,11 @@ class MaintenanceItem {
       cost: (json['cost'] as num?)?.toDouble() ?? 0,
       currency: json['currency'] as String? ?? 'INR',
       serviceCenter: json['serviceCenter'] as String?,
+      description: json['description'] as String?,
+      receiptUrl: receipt is Map<String, dynamic>
+          ? receipt['secureUrl'] as String?
+          : null,
+      tyreIds: rawTyreIds.map((e) => e.toString()).toList(),
       notes: json['notes'] as String?,
     );
   }

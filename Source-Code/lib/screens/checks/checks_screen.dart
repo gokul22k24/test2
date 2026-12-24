@@ -13,7 +13,6 @@ import '../../themes/app_spacing.dart';
 import '../../themes/theme_extensions.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_card.dart';
-import '../../widgets/common/app_dialog.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/responsive_layout.dart';
 import '../../widgets/common/status_badge.dart';
@@ -381,25 +380,64 @@ class _ChecksScreenState extends ConsumerState<ChecksScreen> {
                         icon: Icons.speed_rounded,
                         title: 'Pressure Monitoring',
                         description:
-                            'Tap "Log Check" on any tyre card to save a reading to MongoDB.',
-                        onTap: () => AppSnackBar.show(
-                          context,
-                          message:
-                              'Pressure checks update trends and trigger alerts automatically.',
-                          severity: SnackSeverity.info,
-                        ),
+                            'Log PSI, bar, or kPa readings manually and compare against manufacturer targets.',
+                        onTap: () => context.push(AppRoutes.pressureMonitor),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.show_chart_rounded,
+                        title: 'Pressure History & Analytics',
+                        description:
+                            'Track daily, weekly, and monthly trends, pressure loss alerts, and export CSV.',
+                        onTap: () => context.push(AppRoutes.pressureHistory),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.straighten_rounded,
+                        title: 'Tread Depth Monitoring',
+                        description:
+                            'Record manual mm gauge readings, detect uneven wear, and monitor safety limits.',
+                        onTap: () => context.push(AppRoutes.treadMonitor),
                       ),
                       _HealthModuleCard(
                         icon: Icons.document_scanner_outlined,
-                        title: 'AI Image Analysis',
+                        title: 'AI Tread & Damage Scan',
                         description:
-                            'Capture tread or sidewall photos to assess wear patterns and damage.',
-                        onTap: () => AppSnackBar.show(
-                          context,
-                          message:
-                              'Inspection upload endpoint ready at /api/v1/inspections/upload.',
-                          severity: SnackSeverity.info,
-                        ),
+                            'Capture tyre photos for AI-assisted tread pattern and damage screening.',
+                        onTap: () => context.push(AppRoutes.aiInspection),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.sync_rounded,
+                        title: 'Tyre Rotation Reminder',
+                        description:
+                            'View drivetrain-specific rotation diagrams, intervals, and history.',
+                        onTap: () => context.push(AppRoutes.rotation),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.build_circle_outlined,
+                        title: 'Alignment & Balancing',
+                        description:
+                            'Track alignment inspections, wheel balancing, and steering symptoms.',
+                        onTap: () => context.push(AppRoutes.alignment),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.tire_repair_outlined,
+                        title: 'Replacement Estimation',
+                        description:
+                            'Estimate remaining tyre life with confidence indicators and safety alerts.',
+                        onTap: () => context.push(AppRoutes.replacement),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.analytics_outlined,
+                        title: 'Advanced Analytics',
+                        description:
+                            'Inspect trends, maintenance spend charts, and per-tyre comparisons.',
+                        onTap: () => context.push(AppRoutes.analytics),
+                      ),
+                      _HealthModuleCard(
+                        icon: Icons.verified_user_outlined,
+                        title: 'Pre-Trip Safety Check',
+                        description:
+                            'Run an 8-point pre-trip safety checklist before long journeys.',
+                        onTap: () => context.push(AppRoutes.tripCheck),
                       ),
                     ],
                   ),

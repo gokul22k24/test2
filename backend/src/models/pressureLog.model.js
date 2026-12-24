@@ -35,6 +35,12 @@ const pressureLogSchema = new mongoose.Schema(
       enum: ['cold', 'warm'],
       default: 'cold',
     },
+    source: {
+      type: String,
+      enum: ['manual', 'tpms_ble'],
+      default: 'manual',
+    },
+    sensorId: { type: String, trim: true, maxlength: 64, default: '' },
     status: {
       type: String,
       enum: ['safe', 'caution', 'critical'],
