@@ -1,0 +1,22 @@
+{
+  "app": "TyreTrack",
+  "apiVersion": "v1",
+  "environments": {
+    "local": {
+      "backendBaseUrl": "http://10.101.130.101:5000",
+      "webBaseUrl": "http://localhost:8080",
+      "emulatorBaseUrl": "http://10.0.2.2:5000",
+      "healthEndpoint": "/api/v1/health",
+      "downloadPage": "/download",
+      "apkDownloadEndpoint": "/download/apk"
+    },
+    "staging": {
+      "backendBaseUrl": "https://staging-api.tyretrack.app",
+      "healthEndpoint": "/api/v1/health"
+    },
+    "production": {
+      "backendBaseUrl": "https://api.tyretrack.app",
+      "healthEndpoint": "/api/v1/health"
+    }
+  }
+}

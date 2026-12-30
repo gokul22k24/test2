@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Clean, high-contrast automotive typography with tabular figures for telemetry.
 abstract final class AppTypography {

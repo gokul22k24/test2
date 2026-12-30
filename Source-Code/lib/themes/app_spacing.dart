@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Consistent spacing, radius, and elevation tokens across TyreTrack.
 abstract final class AppSpacing {

@@ -13,4 +13,5 @@ abstract final class StorageKeys {
   static const String onboardingCompleted = 'tt_onboarding_completed';
   static const String rememberSession = 'tt_remember_session';
   static const String selectedVehicleId = 'tt_selected_vehicle_id';
+  static const String apiBaseUrl = 'tt_api_base_url';
 }

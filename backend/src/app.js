@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 import { globalRateLimiter } from './middleware/rateLimit.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
 import apiV1Routes from './routes/index.js';
+import downloadRoutes from './routes/download.routes.js';
 import { ApiError } from './utils/apiError.js';
 import { sanitizeBody } from './utils/sanitize.js';
 
@@ -15,7 +16,11 @@ export function createApp() {
 
   // Security headers
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    }),
+  );
 
   // Strict CORS allowlist
   app.use(
@@ -57,8 +62,9 @@ export function createApp() {
     });
   });
 
-  // Versioned API routes
+  // Versioned API routes & mobile APK download page
   app.use('/api/v1', apiV1Routes);
+  app.use('/download', downloadRoutes);
 
   // 404 & centralized error handling
   app.use(notFoundHandler);

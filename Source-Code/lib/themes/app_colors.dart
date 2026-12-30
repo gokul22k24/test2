@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Core automotive brand palette: Dark Navy, Crisp White, and Emerald Green.
 abstract final class AppColors {

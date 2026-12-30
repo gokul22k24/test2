@@ -61,7 +61,7 @@ class TyreRepository {
       ApiConstants.tyreRetire(tyreId),
       data: {
         'reason': reason,
-        if (finalOdometerKm != null) 'finalOdometerKm': finalOdometerKm,
+        'finalOdometerKm': ?finalOdometerKm,
       },
       fromData: (raw) => TyreModel.fromJson(raw as Map<String, dynamic>),
     );

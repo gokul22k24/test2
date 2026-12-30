@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/storage_keys.dart';
@@ -62,4 +62,12 @@ class LocalStorageService {
 
   Future<void> saveRememberSession(bool remember) =>
       _prefs.setBool(StorageKeys.rememberSession, remember);
+
+  String? readApiBaseUrl() => _prefs.getString(StorageKeys.apiBaseUrl);
+
+  Future<void> saveApiBaseUrl(String? url) {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isEmpty) return _prefs.remove(StorageKeys.apiBaseUrl);
+    return _prefs.setString(StorageKeys.apiBaseUrl, trimmed);
+  }
 }

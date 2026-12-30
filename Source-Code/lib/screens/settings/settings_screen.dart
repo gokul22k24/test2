@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +8,7 @@ import '../../providers/navigation_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../routing/app_routes.dart';
 import '../../services/api_config.dart';
+import '../../themes/app_colors.dart';
 import '../../themes/app_spacing.dart';
 import '../../themes/theme_extensions.dart';
 import '../../widgets/common/app_button.dart';
@@ -175,6 +176,19 @@ class SettingsScreen extends ConsumerWidget {
                       _InfoRow(
                         label: 'API Base URL',
                         value: ApiConfig.baseUrl,
+                      ),
+                      const Divider(height: AppSpacing.xl),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.wifi_tethering_rounded,
+                          color: AppColors.green500,
+                        ),
+                        title: const Text('API Configuration & Status'),
+                        subtitle: const Text(
+                            'Check backend, MongoDB, Cloudinary, FCM & AI status'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push(AppRoutes.apiConfig),
                       ),
                     ],
                   ),

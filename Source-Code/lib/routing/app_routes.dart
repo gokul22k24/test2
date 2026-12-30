@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   // Secondary protected routes
   static const String alerts = '/alerts';
   static const String settings = '/settings';
+  static const String apiConfig = '/settings/api-config';
   static const String vehicleForm = '/vehicles/form';
   static const String tyreForm = '/tyres/form';
   static const String tyreDetail = '/tyres/:tyreId';
@@ -41,6 +42,7 @@ abstract final class AppRoutes {
     forgotPassword,
     resetPassword,
     verifyEmail,
+    apiConfig,
   };
 
   static String tyreDetailPath(String tyreId) => '/tyres/$tyreId';

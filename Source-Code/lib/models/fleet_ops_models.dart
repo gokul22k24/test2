@@ -1,5 +1,6 @@
 /// Data models for Rotation, Alignment, Replacement Predictions, Notifications,
 /// Advanced Analytics, and Pre-Trip Safety Inspections.
+library;
 
 class RotationRecommendation {
   const RotationRecommendation({

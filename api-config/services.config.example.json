@@ -1,0 +1,27 @@
+{
+  "backend": {
+    "port": 5000,
+    "apiPrefix": "/api/v1",
+    "mongoUriEnvVar": "MONGODB_URI",
+    "jwtAccessSecretEnvVar": "JWT_ACCESS_SECRET"
+  },
+  "cloudinary": {
+    "publicFolderPrefix": "tyretrack",
+    "cloudNameEnvVar": "CLOUDINARY_CLOUD_NAME",
+    "apiKeyEnvVar": "CLOUDINARY_API_KEY",
+    "apiSecretEnvVar": "CLOUDINARY_API_SECRET",
+    "note": "Signed uploads and server-side buffers are handled strictly by backend."
+  },
+  "firebase": {
+    "projectIdEnvVar": "FIREBASE_PROJECT_ID",
+    "clientEmailEnvVar": "FIREBASE_CLIENT_EMAIL",
+    "privateKeyEnvVar": "FIREBASE_PRIVATE_KEY",
+    "note": "FCM push delivery runs on backend; device tokens register via POST /api/v1/users/me/devices."
+  },
+  "aiImageAnalysis": {
+    "serviceUrlEnvVar": "AI_SERVICE_URL",
+    "apiKeyEnvVar": "AI_SERVICE_API_KEY",
+    "timeoutMs": 30000,
+    "note": "Flutter uploads images to backend /api/v1/inspections/upload; backend calls Python FastAPI AI service."
+  }
+}

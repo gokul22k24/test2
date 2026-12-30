@@ -19,8 +19,23 @@ abstract final class ApiConfig {
   static bool get isProduction => environment == AppEnvironment.prod;
   static bool get enableNetworkLogging => !isProduction && kDebugMode;
 
-  /// Base origin (no trailing slash). Override with `--dart-define=API_BASE_URL=...`.
+  static String? _runtimeOverride;
+
+  static void setRuntimeBaseUrl(String? url) {
+    final trimmed = url?.trim() ?? '';
+    _runtimeOverride = trimmed.isEmpty
+        ? null
+        : (trimmed.endsWith('/')
+            ? trimmed.substring(0, trimmed.length - 1)
+            : trimmed);
+  }
+
+  /// Base origin (no trailing slash). Override with `--dart-define=API_BASE_URL=...`
+  /// or at runtime from the API Configuration screen.
   static String get baseUrl {
+    if (_runtimeOverride != null && _runtimeOverride!.isNotEmpty) {
+      return _runtimeOverride!;
+    }
     if (_baseUrlOverride.isNotEmpty) {
       return _baseUrlOverride.endsWith('/')
           ? _baseUrlOverride.substring(0, _baseUrlOverride.length - 1)

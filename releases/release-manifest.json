@@ -1,0 +1,9 @@
+{
+  "appName": "TyreTrack",
+  "version": "1.0.1",
+  "buildNumber": 2,
+  "fileName": "TyreTrack-v1.0.1.apk",
+  "releasedAt": "2026-12-30",
+  "apiBaseUrl": "http://10.101.130.101:5000",
+  "notes": "Updated LAN API URL (10.101.130.101:5000), persistent runtime API URL, and pre-login API Configuration access."
+}

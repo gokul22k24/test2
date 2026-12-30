@@ -24,9 +24,9 @@ class TreadRepository {
       ApiConstants.tyreTreadRecords(tyreId),
       data: {
         'treadDepthMm': treadDepthMm,
-        if (innerDepthMm != null) 'innerDepthMm': innerDepthMm,
-        if (centerDepthMm != null) 'centerDepthMm': centerDepthMm,
-        if (outerDepthMm != null) 'outerDepthMm': outerDepthMm,
+        'innerDepthMm': ?innerDepthMm,
+        'centerDepthMm': ?centerDepthMm,
+        'outerDepthMm': ?outerDepthMm,
         'regionalMinMm': regionalMinMm,
         'odometerKm': odometerKm,
         if (inspectionDate != null)

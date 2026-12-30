@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -99,7 +99,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       if (!mounted) return;
 
       if (isAuthenticated) {
-        context.go(AppRoutes.dashboard);
+        final next = GoRouterState.of(context).uri.queryParameters['next'];
+        final target = (next != null &&
+                next.startsWith('/') &&
+                !AppRoutes.publicRoutes.contains(Uri.parse(next).path))
+            ? next
+            : AppRoutes.dashboard;
+        context.go(target);
         return;
       }
 

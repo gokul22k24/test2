@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,6 +27,7 @@ import '../screens/pressure/pressure_monitor_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/replacement/replacement_prediction_screen.dart';
 import '../screens/rotation/rotation_screen.dart';
+import '../screens/settings/api_config_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../screens/tread/tread_monitor_screen.dart';
@@ -91,6 +92,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Never intercept splash while bootstrapping stored session
       if (location == AppRoutes.splash) return null;
+
+      // On web refresh or deep link before session restore completes,
+      // route through SplashScreen so stored tokens can be restored.
+      if ((status == AuthStatus.initial || status == AuthStatus.checking) &&
+          !isPublic) {
+        final next = Uri.encodeComponent(state.uri.toString());
+        return '${AppRoutes.splash}?next=$next';
+      }
 
       // Prevent unauthorized access to protected routes
       if (status != AuthStatus.authenticated && !isPublic) {
@@ -249,6 +258,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.apiConfig,
+        name: 'api-config',
+        pageBuilder: (context, state) => _buildTransitionPage(
+          state: state,
+          child: const ApiConfigScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: AppRoutes.vehicleForm,
         name: 'vehicle-form',
         pageBuilder: (context, state) => _buildTransitionPage(
@@ -400,7 +418,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Preserves every tab's state while cross-fading smoothly on tab switches.
+/// Preserves every tab's state cleanly without frozen opacity overlays.
 class _AnimatedBranchContainer extends StatelessWidget {
   const _AnimatedBranchContainer({
     required this.currentIndex,
@@ -412,22 +430,9 @@ class _AnimatedBranchContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        for (var i = 0; i < children.length; i++)
-          IgnorePointer(
-            ignoring: i != currentIndex,
-            child: TickerMode(
-              enabled: i == currentIndex,
-              child: AnimatedOpacity(
-                opacity: i == currentIndex ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                child: children[i],
-              ),
-            ),
-          ),
-      ],
+    return IndexedStack(
+      index: currentIndex,
+      children: children,
     );
   }
 }

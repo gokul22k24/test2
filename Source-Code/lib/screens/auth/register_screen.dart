@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -95,7 +95,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
+      appBar: AppBar(
+        title: const Text('Create Account'),
+        actions: [
+          IconButton(
+            tooltip: 'Server / API Settings',
+            icon: const Icon(Icons.wifi_tethering_rounded),
+            onPressed: () => context.push(AppRoutes.apiConfig),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: ResponsiveContainer(

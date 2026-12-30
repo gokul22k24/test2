@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -62,7 +62,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: AppSpacing.xxxl),
-                const TyreTrackBrandMark(logoSize: 40, fontSize: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const TyreTrackBrandMark(logoSize: 40, fontSize: 24),
+                    IconButton(
+                      tooltip: 'Server / API Settings',
+                      icon: const Icon(Icons.wifi_tethering_rounded),
+                      onPressed: () => context.push(AppRoutes.apiConfig),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 Text('Welcome back', style: context.textTheme.displaySmall),
                 const SizedBox(height: AppSpacing.xs),

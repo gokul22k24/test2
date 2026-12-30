@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -157,7 +157,7 @@ class _TyreFormScreenState extends ConsumerState<TyreFormScreen> {
       'installedOdometerKm': double.tryParse(_installOdoCtrl.text.trim()) ?? 0,
       'initialTreadMm': double.parse(_initialTreadCtrl.text.trim()),
       'targetPressurePsi': double.parse(_targetPsiCtrl.text.trim()),
-      if (lifespan != null) 'expectedLifespanKm': lifespan,
+      'expectedLifespanKm': ?lifespan,
       if (_dotCtrl.text.trim().isNotEmpty)
         'dotCode': _dotCtrl.text.trim().toUpperCase(),
     };

@@ -25,7 +25,7 @@ class InspectionRepository {
     final formData = FormData.fromMap({
       'tyreId': tyreId,
       'inspectionType': inspectionType,
-      if (odometerKm != null) 'odometerKm': odometerKm,
+      'odometerKm': ?odometerKm,
       'image': MultipartFile.fromBytes(
         bytes,
         filename: filename,

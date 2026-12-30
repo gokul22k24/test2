@@ -11,6 +11,7 @@ import '../repositories/tread_repository.dart';
 import '../repositories/tyre_repository.dart';
 import '../repositories/vehicle_repository.dart';
 import '../services/api_client.dart';
+import '../services/api_config.dart';
 import '../services/local_storage_service.dart';
 import '../services/secure_storage_service.dart';
 import 'auth_provider.dart';
@@ -31,6 +32,10 @@ final secureStorageServiceProvider = Provider<SecureStorageService>((ref) {
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) {
+  final savedUrl = ref.read(localStorageServiceProvider).readApiBaseUrl();
+  if (savedUrl != null && savedUrl.isNotEmpty) {
+    ApiConfig.setRuntimeBaseUrl(savedUrl);
+  }
   return ApiClient(
     secureStorage: ref.watch(secureStorageServiceProvider),
     onSessionExpired: () =>

@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/core_providers.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../services/error_handler.dart';
-import '../../themes/app_colors.dart';
 import '../../themes/app_spacing.dart';
 import '../../themes/theme_extensions.dart';
 import '../common/app_button.dart';

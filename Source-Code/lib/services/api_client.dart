@@ -42,6 +42,11 @@ class ApiClient {
 
   Dio get rawDio => _dio;
 
+  void updateBaseUrl(String? url) {
+    ApiConfig.setRuntimeBaseUrl(url);
+    _dio.options.baseUrl = ApiConfig.baseUrl;
+  }
+
   Future<ApiResponse<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
